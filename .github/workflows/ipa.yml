@@ -28,49 +28,49 @@ on:
 
       ytuhd:
         description: "Integrate YTUHD (NECESSARY ON PRE-A18 DEVICES!)"
-        default: true
+        default: false
         required: false
         type: boolean
 
       ryd:
         description: "Integrate Return-YouTube-Dislikes"
-        default: true
+        default: false
         required: false
         type: boolean
 
       demc:
         description: "Integrate DontEatMyContent"
-        default: true
+        default: false
         required: false
         type: boolean
 
       ytweaks:
         description: "Integrate YTweaks"
-        default: true
+        default: false
         required: false
         type: boolean
 
       youslider:
         description: "Integrate YouSlider"
-        default: true
+        default: false
         required: false
         type: boolean
 
       gonerino:
         description: "Integrate Gonerino"
-        default: true
+        default: false
         required: false
         type: boolean
 
       ytshare:
         description: "Integrate youtube-native-share"
-        default: true
+        default: false
         required: false
         type: boolean
 
       volboost:
         description: "Integrate VolumeBoostYT (Requires iOS 16+)"
-        default: true
+        default: false
         required: false
         type: boolean
 
@@ -157,42 +157,10 @@ jobs:
           sparse-checkout: tools
           path: YouMod
 
-      - name: Clone Open in YouTube (Safari Extension)
-        run: |
-          git clone --quiet -n --depth=1 --filter=tree:0 https://github.com/BillyCurtis/OpenYouTubeSafariExtension.git
-          cd OpenYouTubeSafariExtension
-          git sparse-checkout set --no-cone OpenYouTubeSafariExtension.appex
-          git checkout --quiet
-          mv *.appex ${{ github.workspace }}
-
-      - name: Download prebuilt tweaks
+      - name: Download own YouMod deb
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          rel() { gh release download --repo "$1" --pattern "$2" --output "${{ github.workspace }}/$3"; }
-          apt() {
-            curl -fsSL "$1/Packages" | awk -v p="$2" '
-              /^Package:/ {pk=$2} /^Version:/ {v=$2} /^Architecture:/ {ar=$2}
-              /^Filename:/ && pk==p && ar=="iphoneos-arm64" {print v, $2}' | sort -V | tail -1 | cut -d' ' -f2 |
-              xargs -I{} curl -fsSL "$1/{}" -o "${{ github.workspace }}/$3"
-          }
-          ps() { apt https://poomsmart.github.io/repo "$@"; }
-          chariz() { apt https://repo.chariz.com "$@"; }
-          chariz com.ps.yougroupsettings ygs.deb
-          [ "${{ inputs.ryd }}" = true ] && chariz weeb.lillie.youtubedislikesreturn ryd.deb
-          ps com.ps.uncappedavplayer uncapavplayer.deb
-          [ "${{ inputs.ytuhd }}" = true ] && gh release download nightly --repo ZomkaDEV/YTUHD-builder --pattern '*_sideload.deb' --output ytuhd.deb
-          if [ "${{ inputs.youslider }}" = true ]; then
-            ps com.ps.youslider youslider.deb
-            curl -fsSL https://github.com/Tonwalter888/Tonwalter888.github.io/raw/refs/heads/main/debs/alderis.deb -o "${{ github.workspace }}/alderis.deb"
-          fi
-          [ "${{ inputs.demc }}" = true ] && rel therealFoxster/DontEatMyContent '*_iphoneos-arm64.deb' demc.deb
-          [ "${{ inputs.ytweaks }}" = true ] && rel fosterbarnes/YTweaks YTweaks-Rootless.deb ytweaks.deb
-          [ "${{ inputs.gonerino }}" = true ] && rel castdrian/Gonerino '*_iphoneos-arm64.deb' gonerino.deb
-          [ "${{ inputs.ytshare }}" = true ] && rel jkhsjdhjs/youtube-native-share '*_iphoneos-arm64.deb' ytnativeshare.deb
-          [ "${{ inputs.volboost }}" = true ] && rel irum0320/VolumeBoostYT '*_iphoneos-arm64.deb' volboostyt.deb
-          [ "${{ inputs.minimalnav }}" = true ] && rel TributeOne/MinimalNav '*-rootless.deb' minimalnav.deb
-          [ "${{ inputs.iosgridview }}" = true ] && rel TributeOne/IOSGridView '*-rootless.deb' iosgridview.deb
           gh release download nightly --repo "${{ github.repository }}" --pattern '*_iphoneos-arm64.deb' --output youmod.deb
           echo "YOUMOD_VERSION=$(dpkg-deb -f youmod.deb Version)" >> $GITHUB_ENV
           ls -l ${{ github.workspace }}/*.deb
